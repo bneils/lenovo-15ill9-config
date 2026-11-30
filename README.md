@@ -31,10 +31,13 @@ Fixed as of latest kernel (>=6.19).
 
 Deprecated: ~~Please see my [script](https://github.com/bneils/yoga-slim-7i-aura-suspend) for a workaround.~~
 
-## Swap (maybe)
-To enable hibernation you must change the power management settings and extend your swap page to your RAM size (16 or 32). **Note**: enabling swap has **personally** resulted in stuttery lag when RAM usage reaches a certain threshold for **myself**, even with `vm.swappiness=0`. You might want to disable swap using `swapoff -a` to avoid this. Check to confirm that the below script only enables swap when entering hibernation.
-
-I haven't had anyone else to confirm this, but I think it's just due to how swap works.
+## Xe bug report
+I filed a [report](https://gitlab.freedesktop.org/drm/xe/kernel/-/work_items/9871) to Xe's upstream driver development team concerning bad stutters during high memory usage **while** swap is enabled.
+If this affects you, the best that I can say to do now is simply disable swap or use aggressive swapping of cold pages.
+The issue was introduced in 6.14-rc4 on a [commit](https://gitlab.freedesktop.org/drm/xe/kernel/-/commit/00c8efc3180f0cf919b53980e969430657e01685) by Thomas Hellström that added the `xe_shrinker`.
+The report I filed mentions some patches that likely recognize this issue, but none of them have made it upstream yet, due to disagreements in implementation details.
+You might be able to bring in some modules from 6.14-rc3 (or pre-commit) to alleviate the issue while also benefiting from the other HW support added in the kernel.
+It does not seem like transplanting only the `xe` module works.
 
 ## OpenGL/Vulkan drivers
 Please verify that OpenGL and Vulkan are using your iGPU. The default OpenSUSE installation uses software rendering for Vulkan on Xe2.
@@ -47,17 +50,21 @@ Please verify that OpenGL and Vulkan are using your iGPU. The default OpenSUSE i
 Wayland uses less power than X11, but has some bugs --- see below. I recommend it for laptops.
 
 ## LibreOffice
-Unfortunately, one side effect under Wayland is that the LibreOffice suite (e.g Writer) is unusably laggy. It is recommended to use X11 for these applications by using `QT_QPA_PLATFORM=xcb` for each application launcher. This uses less power than setting X11 for all applications.
+~~Unfortunately, one side effect under Wayland is that the LibreOffice suite (e.g Writer) is unusably laggy. It is recommended to use X11 for these applications by using `QT_QPA_PLATFORM=xcb` for each application launcher. This uses less power than setting X11 for all applications.~~
+This does not seem to be the case anymore.
 
 ## Visual Studio Code
 To avoid the ["This browser supports WebGPU but it appears to be disabled"](https://github.com/microsoft/vscode/issues/235201) error when enabling hardware acceleration in VScode, use the flags `--enable-unsafe-webgpu --enable-features=Vulkan,UseSkiaRenderer` provided by @kibibites. In your settings JSON, include the line `"editor.experimentalGpuAcceleration": "on"`.
 
 Font ligatures do **not** work with [GPU acceleration](https://github.com/microsoft/vscode/issues/254503).
 
+Or just use Zed.
+
 ## Codecs
 On OpenSUSE, you can install codecs by installing `opi` and running `opi codecs`.
 
-Verify that `intel-media-driver` is installed and that `libva-intel-driver` or `Mesa-libva` is installed.
+Verify that `intel-media-driver` and `libva-intel-driver` is installed.
+If they were not installed, verify that it is right for you to install them.
 
 ## Hardware acceleration
 
@@ -92,7 +99,7 @@ If you are watching YouTube, web browsing, or writing, you should set your displ
 
 3. Use an integer scaling factor (200% recommended).
 
-Fractional scaling requires more compute than integer scaling. This is more noticeable in applications where Wayland completes more refreshes.
+Fractional scaling requires more work than integer scaling.
 
 4. Decrease resolution
 
@@ -101,5 +108,4 @@ As a last-ditch effort to increase battery life, I would suggest lowering the re
 5. Consider avoiding weird display configurations
 
 I encountered this problem for my 2880x1800 display that was set to 2560x1600 (under Wayland). Everything seems to play nicer when you don't demand odd scaling factors.
-
 
